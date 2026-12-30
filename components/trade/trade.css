@@ -1,0 +1,290 @@
+.tradeDesk {
+  font:
+    14px/1.55 system-ui,
+    "Microsoft YaHei",
+    sans-serif;
+  color: #1b3244;
+  background: #f4f7fa;
+  padding: clamp(10px, 2.1vw, 30px);
+  border-radius: 16px;
+  overflow: auto;
+  min-height: 260px;
+  flex: 1;
+  container-type: inline-size;
+  color-scheme: light;
+}
+.tradeDesk * {
+  box-sizing: border-box;
+}
+.tradeDesk h2,
+.tradeDesk h3,
+.tradeDesk p {
+  margin: 0;
+}
+.tradeDesk h2 {
+  font-size: 26px;
+  letter-spacing: 1px;
+}
+.tradeDesk small,
+.tradeDesk p,
+.tradeDesk label,
+.tdDemo {
+  display: block;
+  color: #607489;
+  font-size: 12px;
+}
+.tradeDesk p {
+  margin: 12px 0;
+}
+.tdHead small {
+  color: #13756c;
+  font-weight: 700;
+  letter-spacing: 1px;
+}
+.tdHead,
+.tdTop,
+.tdBar,
+.tradeDesk footer,
+.tdSwitch {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+}
+.tradeDesk button,
+.tradeDesk input,
+.tradeDesk select,
+.tradeDesk textarea {
+  font: inherit;
+  color: #173449;
+  border: 1px solid #d6e0e8;
+  border-radius: 8px;
+  background: white;
+  padding: 9px 11px;
+  min-width: 0;
+}
+.tradeDesk button {
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 600;
+}
+.tradeDesk button:hover {
+  border-color: #107b70;
+}
+.tradeDesk button.tdPrimary,
+.tradeDesk button[aria-pressed="true"] {
+  background: #086961;
+  color: white;
+  border-color: #086961;
+}
+.tradeDesk button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+.tdStats {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  background: #112d43;
+  color: #edfaff;
+  border-radius: 14px;
+  margin: 20px 0;
+  padding: 22px 0;
+}
+.tdStats div {
+  padding: 0 22px;
+  border-right: 1px solid #ffffff24;
+}
+.tdStats span {
+  color: #b4c9da;
+  font-size: 13px;
+}
+.tdStats strong {
+  display: block;
+  font-size: 28px;
+  font-variant-numeric: tabular-nums;
+}
+.tdStats div:last-child strong {
+  color: #ffcf82;
+}
+.tdBar {
+  flex-wrap: wrap;
+  margin: 16px 0;
+}
+.tdBar div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.tdBar button {
+  border-color: transparent;
+  background: transparent;
+}
+.tdBar input {
+  width: min(100%, 300px);
+  font-size: 13px;
+}
+.tdGrid {
+  background: white;
+  border: 1px solid #dde6ed;
+  border-radius: 12px;
+  overflow: hidden;
+}
+.tdGrid p {
+  padding: 18px;
+}
+.tdRow {
+  display: grid;
+  align-items: center;
+  grid-template-columns: 1.55fr 1fr 1fr 1.25fr 1.15fr 76px;
+  gap: 13px;
+  padding: 17px;
+  border-top: 1px solid #e5edf2;
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
+}
+.tdRow small {
+  margin-top: 5px;
+}
+.tdTitles {
+  background: #edf2f6;
+  font-size: 12px;
+  color: #53697d;
+  border: none;
+  padding-block: 12px;
+}
+.tdPill {
+  padding: 3px 9px;
+  border-radius: 14px;
+  font-size: 12px;
+  color: #07655c;
+  background: #dff4ed;
+}
+.tradeDesk .tdAlert,
+.tradeDesk [role="alert"] {
+  color: #ab4b12;
+}
+.tradeDesk [role="status"] {
+  color: #07655c;
+}
+.tradeDesk dialog {
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  width: min(640px, 96vw);
+  max-height: 92dvh;
+  padding: 0;
+  border: none;
+  border-radius: 16px;
+  color: #193046;
+  background: white;
+  overflow: auto;
+}
+.tradeDesk dialog::backdrop {
+  background: #0a233d77;
+}
+.tdTop,
+.tradeDesk footer {
+  padding: 12px 20px;
+  background: white;
+}
+.tradeDesk fieldset {
+  border: 0;
+  margin: 0;
+  padding: 4px 20px;
+  min-width: 0;
+}
+.tdFields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 11px;
+  margin: 14px 0;
+}
+.tdSwitch button {
+  flex: 1;
+}
+.tradeDesk dialog input,
+.tradeDesk select,
+.tradeDesk textarea {
+  width: 100%;
+  display: block;
+  font-size: 14px;
+  margin-top: 4px;
+}
+.tdTotal {
+  background: #e5f5f1;
+  border-radius: 8px;
+  padding: 12px;
+  color: #07594f;
+  font-weight: 600;
+}
+.tradeDesk fieldset .tdTop {
+  padding: 8px 0;
+}
+.tradeDesk form > .tdTop,
+.tradeDesk footer {
+  position: sticky;
+  z-index: 1;
+}
+.tradeDesk form > .tdTop {
+  top: 0;
+  border-bottom: 1px solid #edf0f2;
+  margin-bottom: 10px;
+  overflow-wrap: anywhere;
+}
+.tradeDesk footer {
+  bottom: 0;
+  border-top: 1px solid #dee7eb;
+  font-size: 12px;
+}
+.tradeDesk footer button {
+  flex-shrink: 0;
+}
+@container (max-width:800px) {
+  .tdRow {
+    grid-template-columns: 1.3fr 1fr 1fr;
+    font-size: 13px;
+  }
+  .tdTitles {
+    display: none;
+  }
+  .tdStats div {
+    padding: 0 10px;
+  }
+  .tdStats strong {
+    font-size: 23px;
+  }
+}
+@container (max-width:490px) {
+  .tdRow,
+  .tdStats {
+    grid-template-columns: 1fr 1fr;
+    row-gap: 14px;
+  }
+  .tdBar input {
+    width: 100%;
+  }
+  .tdBar button {
+    padding: 7px;
+  }
+  .tdRow {
+    padding: 12px;
+  }
+  .tdRow div:first-child {
+    grid-column: 1/-1;
+  }
+  .tdHead h2 {
+    font-size: 21px;
+  }
+}
+@media (max-width: 480px) {
+  .tradeDesk fieldset {
+    padding: 6px 12px;
+  }
+  .tdFields {
+    gap: 8px;
+  }
+  .tradeDesk dialog input {
+    padding: 7px 4px;
+    font-size: 13px;
+  }
+}

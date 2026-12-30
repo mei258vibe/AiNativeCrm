@@ -12,6 +12,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { useEditLead } from "@/hooks/kanban/useUpdateLead";
 import type { Lead } from "@/lib/types/leads";
 import { updateLeadSchema, type UpdateLeadInput } from "@/lib/schemas/leads";
+import { field as tradeField } from "@/lib/trade/model";
 import { parseReaisToCents } from "@/lib/money";
 import { CustomFieldsEditor, type CustomFieldDef } from "@/components/contacts/CustomFieldsEditor";
 import { EcoDoValor } from "./EcoDoValor";
@@ -97,7 +98,7 @@ export function LeadFieldsForm({ lead, pipelineId, fieldDefs = [], onSaved, onCa
       value_cents: valueCents,
       tags,
       expected_close_date: values.expected_close_date || null,
-      ...(fieldDefs.length > 0 ? { custom_fields: customFields } : {}),
+      ...(fieldDefs.length > 0 ? { custom_fields: Object.fromEntries(Object.entries(customFields).filter(([key]) => key !== tradeField)) } : {}),
     };
 
     const parsed = updateLeadSchema.safeParse(patch);

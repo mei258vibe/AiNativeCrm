@@ -20,6 +20,9 @@ function formatError(err: unknown, t: (texto: string) => string): string {
   }
   return String(err);
 }
+import { TradeDesk } from "@/components/trade/TradeDesk";
+import { field as tradeField } from "@/lib/trade/model";
+import { useEditLead } from "@/hooks/kanban/useUpdateLead";
 import { KanbanBoard } from "@/components/kanban/KanbanBoard";
 import { FilterBar } from "@/components/kanban/FilterBar";
 import { BulkActionBar } from "@/components/kanban/BulkActionBar";
@@ -50,6 +53,8 @@ export function PipelinePageClient({
     [router, pathname],
   );
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
+  const [tradeOpen, setTradeOpen] = useState(false);
+  const updateTrade = useEditLead(pipelineId);
   const [newOpen, setNewOpen] = useState(false);
 
   const filteredLeads = data ? applyFilters(data.leads, filters) : [];
@@ -95,6 +100,10 @@ export function PipelinePageClient({
         <h1 className="min-w-0 truncate text-2xl font-semibold tracking-tight">
           {data?.pipeline.name ?? initialName}
         </h1>
+        <Button className="sm:ml-auto" variant="outline" aria-pressed={tradeOpen}
+          onClick={() => { setTradeOpen(!tradeOpen); setSelectedIds([]); }}>
+          {tradeOpen ? "返回销售看板" : "跨境业务台"}
+        </Button>
         <Button onClick={() => setNewOpen(true)} disabled={!data} className="shrink-0">
           <Plus size={16} className="mr-2" /> {t("Novo Lead")}
         </Button>
@@ -107,7 +116,7 @@ export function PipelinePageClient({
           stages={data.stages}
         />
       )}
-      <FilterBar filters={filters} onChange={setFilters} leads={data?.leads ?? []} />
+      {!tradeOpen && <FilterBar filters={filters} onChange={setFilters} leads={data?.leads ?? []} />}
       {error ? (
         <div className="rounded-md border border-destructive/30 bg-destructive/10 p-4 text-sm">
           {t("Não consegui carregar este funil:")} {formatError(error, t)}
@@ -116,6 +125,13 @@ export function PipelinePageClient({
         <div className="flex flex-1 animate-pulse items-center justify-center text-muted-foreground">
           {t("Carregando…")}
         </div>
+      ) : tradeOpen ? (
+        <TradeDesk key={pipelineId} rows={data.leads} save={async (row, trade) => {
+          await updateTrade.mutateAsync({
+            leadId: row.id,
+            patch: { custom_fields: { [tradeField]: trade }, expected_updated_at: row.updated_at },
+          });
+        }} />
       ) : (
         <KanbanBoard
           pipelineId={pipelineId}

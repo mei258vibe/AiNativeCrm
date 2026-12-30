@@ -8,6 +8,7 @@
  *  - bulkLeadActionSchema → POST /api/v1/leads/bulk  (AT-06, max 50)
  */
 import { z } from "zod";
+import { emptyTrade, field as tradeField, readTrade, validate as validateTrade } from "../trade/model";
 
 /**
  * Accept either ISO 8601 (e.g. "2026-04-29T03:15:54.000Z") or Postgres-style
@@ -149,7 +150,18 @@ export const updateLeadSchema = z.object({
     .nullable()
     .optional(),
   tags: z.array(z.string()).optional(),
-  custom_fields: z.record(z.string(), z.unknown()).optional(),
+  custom_fields: z.record(z.string(), z.unknown()).refine((fields) => {
+    if (!(tradeField in fields)) return true;
+    const raw = fields[tradeField];
+    const trade = readTrade(raw);
+    if (!trade || !raw || typeof raw !== "object" || Array.isArray(raw)) return false;
+    const keys = Object.keys(emptyTrade());
+    if (Object.keys(raw).length !== keys.length || !keys.every((key) => {
+      const value = (raw as Record<string, unknown>)[key];
+      return typeof value === "string" && value.length <= (key === "note" ? 400 : 90);
+    })) return false;
+    try { validateTrade(trade); return true; } catch { return false; }
+  }, "跨境业务资料格式无效").optional(),
 });
 export type UpdateLeadInput = z.infer<typeof updateLeadSchema>;
 
