@@ -2,6 +2,8 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   calculate,
+  balancesByCurrency,
+  isOrder,
   draft,
   day,
   emptyTrade,
@@ -66,4 +68,27 @@ test("unclassified leads remain unclassified and unknown fields stay out of draf
   assert.equal(readTrade(null), null);
   assert.equal(readTrade({ kind: "other" }), null);
   assert.deepEqual(readTrade({ ...base, privateInfo: "internal" }), base);
+});
+
+test("quotes explain missing conditions and never publish zero totals", () => {
+  assert.ok(issues({ ...base, expires: "", incoterm: "待确认" }, today).includes("缺少报价有效期"));
+  assert.doesNotMatch(
+    draft({ ...base, paid: "", discount: "1.80" }, true, today),
+    /Proposed total/,
+  );
+});
+
+test("only confirmed orders count, currencies stay separate down to the last cent", () => {
+  assert.equal(isOrder(base), false);
+  assert.equal(isOrder({ ...base, phase: "合同确认" }), true);
+  assert.equal(isOrder(emptyTrade("retail")), true);
+  assert.deepEqual(
+    balancesByCurrency([
+      { currency: "USD", unpaid: 30 },
+      { currency: "JPY", unpaid: 1234 },
+      { currency: "USD", unpaid: 71 },
+      { currency: "EUR", unpaid: 0 },
+    ]),
+    ["USD 1.01", "JPY 1,234"],
+  );
 });

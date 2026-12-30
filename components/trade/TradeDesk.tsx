@@ -1,7 +1,9 @@
 "use client";
-import { useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import {
   calculate,
+  isOrder,
+  balancesByCurrency,
   readTrade,
   field,
   flows,
@@ -44,29 +46,61 @@ export function TradeDesk({ rows, save, create, demo }: Props) {
     [error, fail] = useState(""),
     [toast, say] = useState(""),
     [en, lang] = useState(true);
-  const list = rows.map((row) => {
-    const t = readTrade(row.custom_fields?.[field]);
-    return { row, t, flags: t ? issues(t) : [] };
-  });
-  const filters = ["全部", "外贸 B2B", "跨境电商", "待处理", "未分类"];
+  const phases = useRef<Partial<Record<Trade["kind"], string>>>({});
+  const original = readTrade(active?.custom_fields?.[field]) ?? emptyTrade();
+  function closeEditor() {
+    if (busy) return;
+    if (JSON.stringify(original) !== JSON.stringify(data) && !window.confirm("放弃未保存的修改？"))
+      return;
+    setActive(null);
+  }
+  const today = day();
+  const list = useMemo(
+    () =>
+      rows.map((row) => {
+        const t = readTrade(row.custom_fields?.[field]);
+        const money = t && amount(t);
+        const flags = t ? issues(t, today) : [];
+        if (money?.total === "检查金额" && !flags.includes("检查金额")) flags.push("检查金额");
+        const unpaid = t && isOrder(t) ? (money?.unpaid ?? 0) : 0;
+        return { row, t, flags, money, unpaid, currency: t?.currency ?? "" };
+      }),
+    [rows, today],
+  );
+  const filters = ["全部", "外贸 B2B", "跨境电商", "待处理", "待收款", "未分类"];
   const match = (item: (typeof list)[number], v: string) =>
     v === "全部" ||
-    (v === "待处理"
-      ? item.flags.length > 0
-      : v === "未分类"
-        ? !item.t
-        : item.t?.kind === (v === "外贸 B2B" ? "wholesale" : "retail"));
+    (v === "待收款"
+      ? item.unpaid > 0
+      : v === "待处理"
+        ? item.flags.length > 0
+        : v === "未分类"
+          ? !item.t
+          : item.t?.kind === (v === "外贸 B2B" ? "wholesale" : "retail"));
   const filtered = list
     .filter(
       (i) =>
         match(i, view) &&
-        [i.row.title, i.t?.market, i.t?.sku, i.t?.reference, i.t?.tracking, i.t?.channel]
+        [
+          i.row.title,
+          i.t?.market,
+          i.t?.sku,
+          i.t?.reference,
+          i.t?.tracking,
+          i.t?.channel,
+          i.currency,
+        ]
           .join(" ")
           .toLowerCase()
           .includes(search.trim().toLowerCase()),
     )
     .sort((x, y) => Number(!!y.flags.length) - Number(!!x.flags.length));
-  const summary = amount(data);
+  const balances = balancesByCurrency(filtered);
+  const current =
+    data.kind === "retail"
+      ? { ...data, moq: "", expires: "", payment: "", place: "", incoterm: "待确认" }
+      : data;
+  const summary = amount(current);
   function control(key: keyof Trade, label: string, options?: string[], type = "text") {
     const props = {
       "aria-label": label,
@@ -94,7 +128,7 @@ export function TradeDesk({ rows, save, create, demo }: Props) {
   let preview = "",
     problem = "";
   try {
-    preview = draft(data, en);
+    preview = draft(current, en);
   } catch (e) {
     problem = (e as Error).message;
   }
@@ -139,10 +173,15 @@ export function TradeDesk({ rows, save, create, demo }: Props) {
         </div>
         <input
           aria-label="搜索跨境商机"
-          placeholder="搜索客户、市场、渠道、SKU 或单号"
+          placeholder="客户、市场、渠道、币种、SKU 或单号"
           value={search}
           onChange={(e) => setSearch(e.target.value)}
         />
+      </div>
+      <div className="tdBalances" aria-live="polite">
+        当前结果未收
+        {balances.length ? balances.map((x) => <strong key={x}>{x}</strong>) : " · 暂无已核算余额"}
+        <span>含电商订单及合同确认后的外贸订单，按原币种统计</span>
       </div>
       {toast && <p role="status">{toast}</p>}
       <div className="tdGrid">
@@ -153,7 +192,7 @@ export function TradeDesk({ rows, save, create, demo }: Props) {
             ),
           )}
         </div>
-        {filtered.map(({ row, t, flags }) => (
+        {filtered.map(({ row, t, flags, money }) => (
           <div className="tdRow" key={row.id}>
             <div>
               <b>{row.title}</b>
@@ -168,8 +207,10 @@ export function TradeDesk({ rows, save, create, demo }: Props) {
               <small>{t?.kind === "retail" ? "电商订单" : t ? "外贸 B2B" : ""}</small>
             </div>
             <div>
-              {t ? amount(t).total : "—"}
-              <small>{t ? "未收 " + amount(t).balance : ""}</small>
+              {money?.total ?? "—"}
+              <small>
+                {t && money ? (isOrder(t) ? "未收 " + money.balance : "合同前估价") : ""}
+              </small>
             </div>
             <div>
               {t?.followUp || "—"}
@@ -179,6 +220,7 @@ export function TradeDesk({ rows, save, create, demo }: Props) {
               onClick={() => {
                 say("");
                 fail("");
+                phases.current = {};
                 setActive(row);
                 set(t ?? emptyTrade());
               }}
@@ -199,18 +241,25 @@ export function TradeDesk({ rows, save, create, demo }: Props) {
           }}
           onCancel={(e) => {
             e.preventDefault();
-            if (!busy) setActive(null);
+            closeEditor();
           }}
         >
           <form
             onSubmit={async (e) => {
               e.preventDefault();
               if (busy || !active) return;
+              if (
+                retail &&
+                original.kind === "wholesale" &&
+                active.custom_fields?.[field] &&
+                !window.confirm("改为电商订单将移除外贸报价条件，确认保存？")
+              )
+                return;
               fail("");
               wait(true);
               try {
-                validate(data);
-                await save(active, data);
+                validate(current);
+                await save(active, current);
                 setActive(null);
                 say("已保存 · " + active.title);
               } catch {
@@ -222,7 +271,7 @@ export function TradeDesk({ rows, save, create, demo }: Props) {
           >
             <div className="tdTop">
               <h3>{active.title}</h3>
-              <button type="button" disabled={busy} onClick={() => setActive(null)}>
+              <button type="button" disabled={busy} onClick={closeEditor}>
                 关闭
               </button>
             </div>
@@ -234,17 +283,10 @@ export function TradeDesk({ rows, save, create, demo }: Props) {
                     key={k}
                     aria-pressed={data.kind === k}
                     onClick={() => {
-                      if (data.kind !== k)
-                        set({
-                          ...data,
-                          kind: k,
-                          phase: flows[k][0]!,
-                          moq: "",
-                          expires: "",
-                          payment: "",
-                          place: "",
-                          incoterm: "待确认",
-                        });
+                      if (data.kind === k) return;
+                      phases.current[data.kind] = data.phase;
+                      fail("");
+                      set({ ...data, kind: k, phase: phases.current[k] ?? flows[k][0]! });
                     }}
                   >
                     {k === "retail" ? "跨境电商" : "外贸 B2B"}
@@ -274,7 +316,13 @@ export function TradeDesk({ rows, save, create, demo }: Props) {
                 {control("paid", "已收款")}
               </div>
               <div className="tdTotal">
-                合计 {summary.total}　 未收 {summary.balance}
+                {isOrder(data) ? (
+                  <>
+                    合计 {summary.total}　 未收 {summary.balance}
+                  </>
+                ) : (
+                  <>合同前估价 {summary.total}</>
+                )}
               </div>
               <div className="tdFields">
                 {control("shipBy", "计划发货日", undefined, "date")}

@@ -288,3 +288,20 @@
     font-size: 13px;
   }
 }
+
+.tdBalances {
+  display: flex;
+  gap: 8px 16px;
+  flex-wrap: wrap;
+  align-items: center;
+  padding: 10px 0 16px;
+  font-size: 13px;
+}
+.tdBalances strong {
+  color: #0b7467;
+  font-variant-numeric: tabular-nums;
+}
+.tdBalances span {
+  color: #62748a;
+  font-size: 12px;
+}

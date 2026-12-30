@@ -90,6 +90,7 @@ export function calculate(t: Trade) {
     total: t.price ? fmt(total) : "待报价",
     balance: t.price ? fmt(total - paid) : "—",
     unpaid: total - paid,
+    totalMinor: total,
   };
 }
 export function issues(t: Trade, today = day()) {
@@ -97,6 +98,18 @@ export function issues(t: Trade, today = day()) {
   if (t.phase === "完成") return list;
   if (t.followUp && t.followUp <= today) list.push(t.followUp === today ? "今日跟进" : "跟进逾期");
   if (t.kind === "wholesale") {
+    if (t.phase === "报价") {
+      if (!t.expires) list.push("缺少报价有效期");
+      if (t.incoterm === "待确认") list.push("待确认贸易术语");
+      if (!(+t.price > 0)) list.push("待核定单价");
+      else {
+        try {
+          if (!calculate(t).totalMinor) list.push("报价合计为零");
+        } catch {
+          list.push("检查金额");
+        }
+      }
+    }
     if (t.moq && +t.quantity < +t.moq) list.push("低于起订量");
     if (t.phase === "报价" && t.expires && t.expires < today) list.push("报价已过期");
     if (t.incoterm !== "待确认" && !t.place.trim()) list.push("缺少指定地点");
@@ -133,7 +146,7 @@ export function draft(t: Trade, en: boolean, today = day()) {
     t.market +
     ")\n";
   if (t.kind === "retail") {
-    const shipped = ["运输中", "已签收", "完成"].includes(t.phase) && t.tracking;
+    const shipped = ["运输中", "已签收", "完成"].includes(t.phase) && t.tracking.trim();
     const text =
       t.phase === "售后"
         ? en
@@ -150,6 +163,7 @@ export function draft(t: Trade, en: boolean, today = day()) {
     t.phase === "报价" &&
     t.price &&
     +t.price > 0 &&
+    calculate(t).totalMinor > 0 &&
     t.expires >= today &&
     t.incoterm !== "待确认" &&
     t.place.trim() &&
@@ -169,4 +183,25 @@ export function draft(t: Trade, en: boolean, today = day()) {
       ? "Could you confirm the quantity, destination and preferred shipping terms before we quote?"
       : "请确认采购数量、目的地和贸易术语，以便核价。";
   return (en ? "Hello, regarding your inquiry" : "您好，关于您的询盘") + summary + body;
+}
+
+export function isOrder(t: Trade) {
+  return (
+    flows[t.kind].includes(t.phase) &&
+    (t.kind === "retail" || ["合同确认", "生产", "发运", "完成"].includes(t.phase))
+  );
+}
+
+export function balancesByCurrency(rows: { currency: string; unpaid: number }[]) {
+  const sums = new Map<string, bigint>();
+  for (const { currency, unpaid } of rows) {
+    if (unpaid > 0) sums.set(currency, (sums.get(currency) ?? 0n) + BigInt(unpaid));
+  }
+  return Array.from(sums, ([currency, value]) => {
+    const amount =
+      currency === "JPY"
+        ? value.toLocaleString("en-US")
+        : (value / 100n).toLocaleString("en-US") + "." + String(value % 100n).padStart(2, "0");
+    return currency + " " + amount;
+  });
 }
