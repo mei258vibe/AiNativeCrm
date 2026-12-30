@@ -6,6 +6,10 @@ on:
     branches: [main]
     paths:
       - 'examples/chat-first-demo/**'
+      - 'examples/trade-demo/**'
+      - 'lib/trade/**'
+      - 'components/trade/**'
+      - 'tests/trade.test.mjs'
       - 'scripts/serve-agent-demo.mjs'
       - 'tests/demo-server.test.mjs'
       - 'docs/testing/quote-approval.md'
@@ -29,3 +33,8 @@ jobs:
           node-version: '24'
           package-manager-cache: false
       - run: npm run test:demo
+      - run: node --test tests/trade.test.mjs
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+        working-directory: examples/trade-demo
+      - run: npm run check && npm run build
+        working-directory: examples/trade-demo

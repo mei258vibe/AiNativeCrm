@@ -124,6 +124,7 @@ graphify-out/
 # Aconteceu em 2026-08-26. Ignorar o lock não impede o estrago; impede que ele
 # viaje no commit sem ninguém notar.
 package-lock.json
+!examples/trade-demo/package-lock.json
 bun.lock
 bun.lockb
 yarn.lock

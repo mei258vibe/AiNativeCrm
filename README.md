@@ -2,15 +2,30 @@
 
 [![CRM demo](https://github.com/mei258vibe/AiNativeCrm/actions/workflows/offline-checks.yml/badge.svg?branch=main)](https://github.com/mei258vibe/AiNativeCrm/actions/workflows/offline-checks.yml)
 
-客户希望把 12,000 元的报价降到 10,000 元，还想提前上线。销售可以答应吗？Pi Native CRM 把客户原话、有效报价和审批记录放在同一个工作台里。Agent 可以先准备草稿和跟进任务，负责人能逐条核对依据，再决定下一步。
+面向跨境电商和外贸团队的客户跟进工作台。销售可以跟踪询盘、样品与有效报价，运营可以查订单、物流和售后。两类业务共用现有客户与商机记录，保留各自的交易阶段和原币金额。
 
-[运行报价演示](#运行报价演示) · [部署完整应用](#快速开始) · [架构说明](docs/architecture/README.md) · [接入模型与知识库](docs/integrations/agent-services.md)
+[跨境业务台](#跨境业务台) · [本地演示](examples/trade-demo/README.md) · [Agent 审批实验](#运行报价演示) · [完整应用](#快速开始) · [架构说明](docs/architecture/README.md)
 
-![报价审核工作台。左侧停在人工审批，右侧列出当前价格和交期规则。](docs/testing/screenshots/quote-approval.png)
+## 跨境业务台
 
-*本地演示截图。客户与报价均为虚构数据，批准操作只创建内部跟进任务。*
+进入销售漏斗并打开任意看板，选择 **跨境业务台**。在「未分类」中为已有商机建档，或从页面顶部新建商机。返回销售看板可继续查看客户记录和原有跟进时间线。
+
+![跨境业务台中的外贸询盘、电商订单和待跟进事项，使用虚构数据](docs/testing/screenshots/trade-desk.png)
+
+| 业务场景 | 记录与跟进 |
+| --- | --- |
+| 外贸 B2B | 从询盘、样品到发运，记录起订量、贸易术语、指定地点、付款条件和报价有效期 |
+| 跨境电商 | 按平台订单号、渠道、市场或 SKU 查找订单，记录承运商、运单号、发货日期及售后阶段 |
+| 回款 | 按单笔交易计算单价 × 数量 + 另计运费 − 折扣，再扣除已收款查看未收余额 |
+| 客户沟通 | 生成可核对的中文或英文模板。过期报价、低于起订量的询盘不会直接带出报价金额 |
+
+[运行六笔样例并查看字段说明](examples/trade-demo/README.md) · [计算与提醒规则](lib/trade/model.ts) · [回归测试](tests/trade.test.mjs)
 
 ## 运行报价演示
+
+下面是独立的 Agent 审批实验。客户希望把 12,000 元的报价降到 10,000 元，工作台展示价格依据、审批和重试记录。
+
+![报价与交期审批](docs/testing/screenshots/quote-approval.png)
 
 使用 Node.js 22 或更高版本。演示直接读取仓库中的静态文件，不需要安装依赖、配置数据库或提供模型密钥。
 
