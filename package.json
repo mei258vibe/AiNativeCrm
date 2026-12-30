@@ -9,6 +9,8 @@
   "scripts": {
     "dev": "next dev",
     "dev:webpack": "next dev",
+    "demo": "node scripts/serve-agent-demo.mjs",
+    "test:demo": "node --test tests/demo-server.test.mjs && node examples/chat-first-demo/tests/runtime-lab.cjs",
     "demo:seed": "tsx --env-file=.env.local scripts/seed-demo.ts",
     "ai:agents:ensure-builtins": "tsx --env-file=.env --env-file=.env.local scripts/ensure-builtin-agents.ts",
     "build": "next build",
