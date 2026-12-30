@@ -1,20 +1,34 @@
 # Pi Native CRM
 
-以真实 CRM 为状态空间的 Agent 原生工作台。
+[![CRM demo](https://github.com/mei258vibe/AiNativeCrm/actions/workflows/offline-checks.yml/badge.svg?branch=main)](https://github.com/mei258vibe/AiNativeCrm/actions/workflows/offline-checks.yml)
 
-让 Agent 读取客户与商机，消费知识和记忆，调用工具推进业务；让人看清它做了什么、依据什么，以及 CRM 发生了哪些变化。
+客户希望把 12,000 元的报价降到 10,000 元，还想提前上线。销售可以答应吗？Pi Native CRM 把客户原话、有效报价和审批记录放在同一个工作台里。Agent 可以先准备草稿和跟进任务，负责人能逐条核对依据，再决定下一步。
 
-[架构说明](docs/architecture/README.md) · [服务接入](docs/integrations/agent-services.md) · [开发配置](docs/SETUP.md) · [验证记录](docs/testing/system-acceptance-fixes-2026-10-03.md)
+[运行报价演示](#运行报价演示) · [部署完整应用](#快速开始) · [架构说明](docs/architecture/README.md) · [接入模型与知识库](docs/integrations/agent-services.md)
 
-> CRM 保存业务事实，Pi 驱动 Agent 行动，Harness 管理执行边界。
+![报价审核工作台。左侧停在人工审批，右侧列出当前价格和交期规则。](docs/testing/screenshots/quote-approval.png)
 
-## 我们的产品
+*本地演示截图。客户与报价均为虚构数据，批准操作只创建内部跟进任务。*
 
-Pi Native CRM 是一个内部研发的 Agent-native CRM 工作台。联系人、会话、商机、跟进任务和知识库构成 Agent 的工作环境；自然语言目标成为执行入口。
+## 运行报价演示
 
-我们关注的不只是生成一段回复，而是完整的业务动作：理解上下文、寻找证据、拆解任务、协同调查、调用工具、观察结果，再决定下一步。CRM 的价值在于提供真实对象、业务约束和可核验的状态变化。
+使用 Node.js 22 或更高版本。演示直接读取仓库中的静态文件，不需要安装依赖、配置数据库或提供模型密钥。
 
-打开工作台，选择一个内置 Agent 和目标对象，就能开始任务。执行过程、工具调用、审批、数据变化与评测都围绕同一个 Run 展开。
+```bash
+git clone https://github.com/mei258vibe/AiNativeCrm.git
+cd AiNativeCrm
+npm run demo
+```
+
+打开终端打印的地址，选择 **能力实验室 → 开始实验 → 运行至下一关卡**。默认使用本机端口 3008，如果端口已被占用，服务会自动选择空闲端口。
+
+1. **核对折扣。** 客户要求降价 16.67%。右侧的有效政策要求商务负责人逐单审批，历史价格不参与判断。
+2. **刷新后再批准。** 重新打开能力实验室，运行仍停在审批处。选择「批准本地跟进任务」，再运行至下一关卡。第一次提交会触发预设故障。
+3. **重试并检查结果。** 选择「重试失败步骤」，再运行至下一关卡。打开 Eval 查看七项检查。任务只创建一次，回复仍为草稿，商机保持开放。
+
+想看失败的例子，可以重置实验，选择「错误主张」。当草稿把仍然开放的商机写成已成交时，事实核对会失败，无法验收。
+
+[报价演示的状态与回归测试](docs/testing/quote-approval.md) · [离线执行器](examples/chat-first-demo/dist/demo-engine.js) · [生产环境的运行评估](lib/ai/evals/evaluate-run.ts)
 
 ## 核心功能
 
@@ -140,18 +154,16 @@ pnpm dev:crons
 
 Mem0、WeKnora 与 Langfuse 的本地服务部署和组织绑定，见 [本地服务指南](infra/local-agent-services/README.md)与[接入契约](docs/integrations/agent-services.md)。
 
-### 演示与真实运行回放
+### 查看模型录制
 
-```bash
-node scripts/serve-agent-demo.mjs
-```
-
-打开 [演示工作台](http://127.0.0.1:3008/#/app/ai/workbench)。演示包含合成 CRM 场景与脱敏的真实模型录制；“真实模型录制”展示历史输入输出、工具调用、记忆、知识引用与评测，不重新发起模型请求。演示页面与真实后端独立运行。
+在[演示工作台](#运行报价演示)中选择「真实模型录制」，可以对比同一位虚构客户的两次历史查询，查看工具返回的记忆、模型用量及评测结果。[原始脱敏记录](docs/testing/fixtures/agent-services-real-2026-10-03.json)随仓库提供，回放不会发起新的模型请求。
 
 ### 常用命令
 
 | 命令                             | 用途                         |
 | -------------------------------- | ---------------------------- |
+| `npm run demo`                   | 启动离线报价工作台           |
+| `npm run test:demo`              | 检查服务启动、审批和重试流程 |
 | `pnpm dev`                       | 启动开发 Web 服务            |
 | `pnpm worker`                    | 启动 Agent 执行进程          |
 | `pnpm dev:crons`                 | 启动本地辅助调度             |
@@ -167,7 +179,7 @@ node scripts/serve-agent-demo.mjs
 
 ## 项目状态
 
-当前为内部研发版本，主分支围绕 Agent 工作台、受控 CRM 工具、多 Agent 协作、商机 Mission、知识记忆和 Eval 持续迭代。
+运行 `npm run test:demo` 可以在当前检出版本上复核离线流程。以下报告记录各自测试日期的环境与结果。完整应用还需要单独配置数据库、模型和第三方服务。
 
 - **真实运行记录**：已沉淀真实模型、多 Agent、Mem0 / WeKnora / Langfuse 联调与脱敏回放。[查看运行记录](docs/testing/agent-services-real-run-2026-10-03.md) · [查看三服务联调](docs/testing/local-agent-services-connected-2026-10-03.md)
 - **系统复验记录**：2026-10-03 完成单元测试、数据库不变量、关键浏览器场景及真实模型复验。[查看复验报告](docs/testing/system-acceptance-fixes-2026-10-03.md)
@@ -203,4 +215,4 @@ node scripts/serve-agent-demo.mjs
 - [本地服务启动与联调](infra/local-agent-services/README.md)
 - [专项 E2E 测试入口](tests/e2e/configs/README.md)
 
-内部开发先阅读 [AGENTS.md](AGENTS.md)与[CLAUDE.md](CLAUDE.md)。本项目包含继承代码，遵循 [MIT 许可及原版权声明](LICENSE)。
+开发约定见 [AGENTS.md](AGENTS.md)与[CLAUDE.md](CLAUDE.md)。本项目包含继承代码，遵循 [MIT 许可及原版权声明](LICENSE)。
