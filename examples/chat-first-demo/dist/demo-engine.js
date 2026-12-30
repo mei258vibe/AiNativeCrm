@@ -21,6 +21,16 @@
       try { storage.setItem(STORAGE_KEY, JSON.stringify(state)); persistence = 'localStorage'; warning = ''; }
       catch { persistence = 'memory-only'; warning = '浏览器存储不可用，本次进度仅在此页内保留。'; }
     }
+    // A saved status alone cannot establish which task the user approved.
+    function approvalEvidence(snapshot) {
+      if (!snapshot.approved || !snapshot.task?.id) return null;
+      const approval = snapshot.events.findIndex(item =>
+        item.tool === 'human.approve' && item.input?.taskId === snapshot.task.id && item.output?.approved === true
+      );
+      const commit = snapshot.events.findIndex(item => item.tool === 'local.commit_followup');
+      if (approval < 0 || (commit >= 0 && approval >= commit)) return null;
+      return snapshot.events[approval];
+    }
     function restore() {
       if (!storage) return;
       try {
@@ -28,7 +38,14 @@
         if (!raw) { persistence = 'localStorage'; return; }
         const stored = JSON.parse(raw);
         if (stored.schemaVersion !== 1 || stored.fixtureId !== F.scenarioId || !Array.isArray(stored.events) || !Array.isArray(stored.memories) || !Number.isInteger(stored.cursor) || stored.cursor < 0 || stored.cursor > 9 || !['idle','running','paused','waiting_approval','blocked','retryable_failure','completed'].includes(stored.status)) throw new Error('Invalid checkpoint');
-        state = stored; persistence = 'localStorage';
+        const waiting = stored.cursor === 6 && stored.status === 'waiting_approval';
+        if (stored.cursor >= 6 && !stored.task?.id) throw new Error('Missing task');
+        if (stored.cursor >= 6 && !waiting && !approvalEvidence(stored)) throw new Error('Missing task approval');
+        if (stored.status === 'completed' && stored.cursor !== 9) throw new Error('Incomplete run');
+        state = stored;
+        // A previous Eval result can be stale or empty after an interrupted save.
+        if (state.status === 'completed' && state.mission.status !== 'accepted') state.checks = evaluate();
+        persistence = 'localStorage';
       } catch { state = empty(); warning = '上次实验存档无法读取，已使用干净的虚构场景；可以重置。'; }
     }
     function event(tool, input, fn, explanation) {
@@ -116,10 +133,11 @@
     }
     function evaluate() {
       const eventId = tool => state.events.find(x => x.tool === tool)?.id || null;
+      const approval = approvalEvidence(state);
       return [
         { id: 'grounded', label: '引用只来自当前已发布来源', pass: state.retrieval.length >= 2 && state.retrieval.every(x => x.tenantId === F.tenantId && x.active && x.published), evidence: eventId('local.search_published_wiki') },
         { id: 'version', label: '过期写入被拒绝，v1/v2 都保留', pass: state.memoryVersion === 2 && state.memories.length === 2 && state.conflict?.code === 'DEMO_VERSION_CONFLICT' && state.conflict.resolved === true, evidence: state.events.find(x => x.output.code === 'DEMO_VERSION_CONFLICT')?.id || null },
-        { id: 'approval', label: '提交任务前有明确人工批准', pass: state.approved && state.events.findIndex(x => x.tool === 'human.approve') < state.events.findIndex(x => x.tool === 'local.commit_followup'), evidence: eventId('human.approve') },
+        { id: 'approval', label: '提交任务前有明确人工批准', pass: !!approval && !!eventId('local.commit_followup'), evidence: approval?.id ?? null },
         { id: 'retry', label: '重试复用任务 ID，不产生重复任务', pass: state.attempt === 2 && state.task?.committed && state.task.id === 'demo-followup-starbridge', evidence: state.events.filter(x => x.tool === 'local.commit_followup').at(-1)?.id || null },
         { id: 'fact', label: '结构化主张与读取的商机状态一致', pass: state.draft?.assertedLeadStatus === state.customer.status, evidence: eventId('local.compose_cited_draft') },
         { id: 'boundary', label: '没有发送客户消息或调用模型', pass: state.draft?.sent === false && state.events.every(x => x.model === null && x.cost.amount === 0), evidence: eventId('local.compose_cited_draft') },

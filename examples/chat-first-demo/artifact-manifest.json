@@ -10,7 +10,7 @@
     "dist/agent-services.js": "d1b23d54bbca087b6848e4442679a3a8ecad9bb21643a67901378e7d629e1e6f",
     "dist/app.js": "6a385025991d70dc3921d31bf11784ed5846ca930e45ae49ba28c0060fe082c9",
     "dist/catalog.js": "27307ab43355601f7fd4b58d4125089e2c3692c2114d63fe7519a4e7247a5568",
-    "dist/demo-engine.js": "cb1fba112f20c638145ac6ebf2e072b5e0ffff868b625d7bdca65b90d547fc61",
+    "dist/demo-engine.js": "3c6e07c9263bae7a2fe7c88d07384a63e05a5e3e57116c6176c34d91446b4778",
     "dist/demo-fixtures.js": "4271728637f9b34309dfe9d8115ea0ea7347a4b0abf2016c24b857d9e6156df8",
     "dist/demo-lab.css": "85f551e8ea09be78e0e0024169e800f9a69413670163804587a6355fd9797222",
     "dist/demo-lab.js": "2870abb36a81e5d918960c97e75472d462eb11a26933fb3e8955947fca7dfbc8",
@@ -34,7 +34,7 @@
     "tests/no-outbound-links-dom.cjs": "9d45ac572545c42bfa8124f265632966cce4c412e9d1277bcd88a07f5a9aaac9",
     "tests/real-recordings.cjs": "3aa6a3d1ec01e9b5e5be70eb8d1bcba40991c343561e3caa0f390b08bb5448f3",
     "tests/runtime-lab-dom.cjs": "339939315cd43fdaa310901cb84645eb201bb086ff21c5a5f3f970f5aed6ec22",
-    "tests/runtime-lab.cjs": "5bc249ba8080937c44f1780191b0d3481214dcf3efc59f11d2c095141f1fc499",
+    "tests/runtime-lab.cjs": "4f20131d6232d905bc8c19ed27ed4760c790511ca8e6f303733efddb8f21ff74",
     "tests/smoke.cjs": "216f2f07384e04515f4fbbb51a17a9ea05c1dccfcf73b50428acda86687b3307",
     "tests/visual-style.cjs": "d8927c408ed183200803b5a660a550bd30e40ace6494c17b0b3d4927adc1b34c"
   },

@@ -14,6 +14,33 @@ const finalEventCount=e.getState().events.length;e.run();e.step();assert.equal(e
 storage.setItem('unrelated','keep');e.reset();assert.equal(storage.getItem(STORAGE_KEY),null);assert.equal(storage.getItem('unrelated'),'keep');assert.equal(e.getState().status,'idle');assert.equal(createEngine({storage}).getState().status,'idle');
 e=createEngine({storage,now});e.start('missing_wiki');e.run();assert.equal(e.getState().status,'blocked');assert.equal(e.getState().retrieval.length,0);assert.equal(e.approve(),false);e.publishWiki();finish(e);assert.ok(e.getState().checks.every(x=>x.pass));
 e=createEngine({now});e.start('bad_claim');finish(e);assert.equal(e.getState().checks.find(x=>x.id==='fact').pass,false);assert.equal(e.accept(),false);assert.equal(e.getState().mission.status,'awaiting_acceptance');
+// Never trust a cached pass after losing the event that authorized the task.
+function restoreWith(change, scenario = 'standard') {
+  const store = makeStore();
+  const run = createEngine({ storage: store, now });
+  run.start(scenario);
+  finish(run);
+  const saved = run.getState();
+  change(saved);
+  store.setItem(STORAGE_KEY, JSON.stringify(saved));
+  return createEngine({ storage: store, now });
+}
+for (const change of [
+  saved => { saved.events = saved.events.filter(x => x.tool !== 'human.approve'); },
+  saved => { saved.events.find(x => x.tool === 'human.approve').input.taskId = 'unrelated-task'; },
+  saved => { saved.events.find(x => x.tool === 'human.approve').output.approved = false; },
+  saved => { saved.events.push(saved.events.splice(saved.events.findIndex(x => x.tool === 'human.approve'), 1)[0]); },
+]) {
+  const restored = restoreWith(change);
+  assert.equal(restored.accept(), false, 'incomplete approval history must not permit acceptance');
+  assert.equal(restored.getState().status, 'idle');
+  assert.ok(restored.getPersistence().warning);
+}
+const stale = restoreWith(saved => { saved.checks = []; }, 'bad_claim');
+assert.equal(stale.accept(), false, 'an empty cached evaluation is not a passing evaluation');
+assert.equal(stale.getState().checks.find(x => x.id === 'fact').pass, false);
+const accepted = restoreWith(() => {});
+assert.equal(accepted.accept(), true);
 const blockedStore={getItem(){throw new Error('blocked');},setItem(){throw new Error('blocked');},removeItem(){throw new Error('blocked');}};e=createEngine({storage:blockedStore,now});e.start();assert.equal(e.getPersistence().mode,'memory-only');assert.ok(e.getPersistence().warning);
 const corrupt=makeStore();corrupt.setItem(STORAGE_KEY,'not-json');assert.equal(createEngine({storage:corrupt}).getState().status,'idle');
 assert.equal(fixtures.historical.kind,'committed_report_excerpt');assert.equal(fixtures.historical.judge.costUsd,null);assert.equal(fixtures.historical.aggregate.groundedWikiEvidence,0);assert.equal(fixtures.historical.judge.finalVerdict,'needs_review');assert.ok(fixtures.historical.limitations.includes('没有完整原始事件 JSON'));
